@@ -10,7 +10,8 @@ export function ground(e, X, Y) { const d = X / 48, far = Math.abs(d); for (let 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`;
 const sheets = {}, solid = {}; let land = [], edge = null;
 async function sheet(p) {
-  const i = new Image(); i.src = new URL(`./art/${p}.webp`, import.meta.url); await i.decode(); let k = i; const S = [i];
+  const got = await fetch(new URL(`./art/${p}.webp`, import.meta.url)); if (!got.ok) throw new Error(`No art for ${p}`); const i = await createImageBitmap(await got.blob()); let k = i;    // not Image.decode, which waits for the tab to come to the front
+  const S = [i];
   for (let s = 2; s <= 4; s *= 2) { const c = canvas(Math.ceil(i.width / s), Math.ceil(i.height / s)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(k, 0, 0, i.width / s, i.height / s); S.push(k = c); }
   sheets[p] = S; const c = S[2]; solid[p] = [c.getContext('2d').getImageData(0, 0, c.width, c.height).data, c.width];    // for clicks: which parts of a picture are really there
 }
