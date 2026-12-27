@@ -1,10 +1,11 @@
 import { create, step, fell, plant, stackOf, slotFor, swap, WORLDS, STEP } from './world.js';
+import { density, pace } from './pace.js';
 import { load, change, draw, pick, at, FULL, HALF } from './draw.js';
 const $ = s => document.querySelector(s), cv = $('#stack'), ctx = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)');
 let seed = +q.get('seed'); const seen = sessionStorage.getItem('worlds'); while (!seed || !q.get('seed') && stackOf(seed).join() === seen) seed = 1 + Math.floor(Math.random() * 1e6);    // never the same three worlds twice running
 const asked = (q.get('worlds') || '').split(',').filter(k => WORLDS.some(W => W.id === k)), w = create(seed, new Set(asked).size === 3 ? asked : undefined); sessionStorage.setItem('worlds', w.stack.map(W => W.id).join());
  for (let i = 0; i < 200; i++) step(w);    // a new piece of land for every visit; ?seed= brings one back, ?worlds= names three
-let cam = { s: 1, x: 0, y: 0 }, paused = calm.matches, acc = 0, last = 0, now = 0, dpr = 1, sharp = 2, slow = 0, dirty = true, aim = null, ghost = null;
+const speed = pace(); let cam = { s: 1, x: 0, y: 0 }, paused = calm.matches, acc = 0, last = 0, now = 0, dpr = 1, screen = 0, spent = 0, dirty = true, aim = null, ghost = null;
 
 /** The view never moves: the whole stack is made as large as the window allows, beside the name on a wide window and under it on a tall one. */
 function size() {
@@ -12,7 +13,7 @@ function size() {
   const W = innerWidth, H = innerHeight, side = W >= 480 && W / H > .95; document.body.classList.toggle('side', side);
   const R = $('header').getBoundingClientRect(), t = side ? Math.min(24, H * .025) : R.bottom + 10, b = side ? Math.min(24, H * .025) : 74, edge = side ? 16 : 10, room = side ? W - R.right - 24 - 64 : W - edge * 2;
   const s = Math.min(room / FULL[2], (H - t - b) / FULL[3]), half = FULL[2] * s / 2, mid = side ? Math.max(W / 2, R.right + 24 + half) : W / 2;
-  dpr = Math.min(sharp, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cam = { s: s * dpr, x: (mid - (FULL[0] + FULL[2] / 2) * s) * dpr, y: (t + (H - t - b - FULL[3] * s) / 2 - FULL[1] * s) * dpr, bg: getComputedStyle(document.body).backgroundColor, aim }; dirty = true;
+  screen = devicePixelRatio; dpr = density(W, H, screen, speed.step); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cam = { s: s * dpr, x: (mid - (FULL[0] + FULL[2] / 2) * s) * dpr, y: (t + (H - t - b - FULL[3] * s) / 2 - FULL[1] * s) * dpr, bg: getComputedStyle(document.body).backgroundColor, aim }; dirty = true;
   document.body.style.setProperty('--pick', Math.min(W - 64, mid + half + 16) + 'px');
 }
 addEventListener('resize', size); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', size);
@@ -46,8 +47,8 @@ async function send(id) {
 function tick(ms) {
   requestAnimationFrame(tick); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
   if (!paused) { now += dt; acc += dt; while (acc >= STEP) { step(w); acc -= STEP; } dirty = true; }
-  if (dirty || ghost) { dirty = false; const t = performance.now(); draw(ctx, w, cam, acc / STEP, now); fadeOut(); stats.push(performance.now() - t); if (stats.length > 120) stats.shift(); }
-  slow = dt > .03 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && sharp > 1) { sharp = sharp > 1.5 ? 1.5 : 1; slow = 0; size(); }    // a slow machine gets fewer pixels, not fewer frames
+  if (speed.frame(dt, spent) || devicePixelRatio !== screen) size();    // before drawing, so the page never blinks
+  spent = 0; if (dirty || ghost) { dirty = false; const t = performance.now(); draw(ctx, w, cam, acc / STEP, now); fadeOut(); stats.push(spent = performance.now() - t); if (stats.length > 120) stats.shift(); }
 }
 /** The old picture melts away over the new one. */
 function fadeOut() { if (!ghost) return; const a = 1 - (performance.now() - ghost.at) / 450; if (a <= 0 || ghost.pic.width !== cv.width || ghost.pic.height !== cv.height) { ghost = null; dirty = true; return; } ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.drawImage(ghost.pic, 0, 0); ctx.globalAlpha = 1; }

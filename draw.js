@@ -76,10 +76,11 @@ function crust(e, T) {
 }
 
 // ---- Sprites
-let g, lod = 0;
+let g, zoom = 1;
 const f = (k, i = 0) => ART[k][i] || ART[k][0];
+/** Draws a picture from the smallest copy that is still at least as fine as the screen: always made smaller, never stretched. */
 function put(F, X, Y, s = 1, flip = 1, o = 0, cut = 1) {
-  if (!F || F[o] == null) return; const q = 2 ** lod, pic = sheets[F.p][lod], z = s / (o ? FINE / 2 : FINE), w = F[o + 2], h = F[o + 3], ax = F[o + 4], ay = F[o + 5], skip = h * (1 - cut); if (cut <= 0) return;
+  if (!F || F[o] == null) return; const z = s / (o ? FINE / 2 : FINE), lod = z * zoom <= .25 ? 2 : z * zoom <= .5 ? 1 : 0, q = 2 ** lod, pic = sheets[F.p][lod], w = F[o + 2], h = F[o + 3], ax = F[o + 4], ay = F[o + 5], skip = h * (1 - cut); if (cut <= 0) return;
   const x = X - ax * z, y = Y - (ay - skip) * z; if (flip < 0) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(pic, F[o] / q, (F[o + 1] + skip) / q, w / q, (h - skip) / q, -ax * z, y, w * z, (h - skip) * z); g.restore(); } else g.drawImage(pic, F[o] / q, (F[o + 1] + skip) / q, w / q, (h - skip) / q, x, y, w * z, (h - skip) * z);
 }
 export const HOUSES = [[['d_house', 3], ['d_house', 4]], [['d_house', 0], ['d_house', 1], ['d_house', 2]]];
@@ -136,7 +137,7 @@ const HUE = { grow: '70,150,60', fell: '190,110,50', build: '206,140,40' };
 function wave(w, v, into) { const t = w.t + into * STEP - v.t, c = HUE[v.kind], loud = v.mine ? 1 : .4; for (let e = v.e; e < 3; e++) { const s = t - (e - v.e) * DELAY; if (s <= 0) break; const [X, Y] = at(e, v.x, v.y), a = clamp(1 - s / 1.3); if (a > 0) { g.strokeStyle = `rgba(${c},${a * .9 * loud})`; g.lineWidth = 4; g.beginPath(); g.ellipse(X, Y, 14 + s * 52, 7 + s * 26, 0, 0, 7); g.stroke(); }
     if (e < 2) { const r = clamp(s / DELAY), q = clamp(1 - (s - DELAY) / 1), Z = at(e + 1, v.x, v.y)[1]; if (q > 0) { const G = g.createLinearGradient(0, Y, 0, Y + (Z - Y) * r); G.addColorStop(0, `rgba(${c},0)`); G.addColorStop(1, `rgba(${c},${q * .75 * loud})`); g.strokeStyle = G; g.lineWidth = 3.5; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y + (Z - Y) * r); g.stroke(); } } } }
 export function draw(ctx, w, cam, into, now) {
-  g = ctx; const { s, x, y } = cam; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cam.bg; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(s, 0, 0, s, x, y); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; lod = s / FINE < .3 ? 2 : s / FINE < .62 ? 1 : 0;
+  g = ctx; const { s, x, y } = cam; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cam.bg; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(s, 0, 0, s, x, y); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; zoom = s;
   for (let e = 0; e < 3; e++) { world(w, e, into, now); if (cam.aim && cam.aim[0] === e) { g.save(); g.translate(0, base(e)); g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = cam.aim[1]; g.stroke(edge); g.restore(); } }    // the world that would give way is outlined
   for (const v of w.waves) wave(w, v, into);
 }
