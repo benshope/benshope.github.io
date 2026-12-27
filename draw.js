@@ -36,9 +36,11 @@ const LOOK = {
   f: { grass: [[156, 176, 138], [184, 198, 164], [134, 158, 120]], own: [212, 197, 168], water: [[112, 154, 146], [166, 196, 184]], road: [208, 197, 172], edge: [174, 160, 132], bank: [182, 170, 140], dots: [224, 190, 178], wide: .42, strip: 1, bridge: '#b98a5a' },
   s: { grass: [[140, 104, 102], [170, 130, 118], [108, 80, 88]], own: [114, 78, 92], water: [[88, 146, 114], [172, 206, 158]], road: [118, 106, 100], edge: [156, 108, 76], bank: [176, 134, 114], dots: [204, 168, 140], wide: .44, bridge: '#9c5a34' }}, WEATHER = { meadow: [1, 1, 1], dry: [1.05, .99, .92], autumn: [1.04, .96, .92], moor: [.97, .98, 1.04] };    // each time has its own land, water and earth; the weather only leans on them
 const SUN = [.4324, -.3492, .8315];
+/** Lets the page answer clicks between two stretches of work. A message, not a timer: browsers hold timers back in tabs that are not in front. */
+const post = new MessageChannel(), breath = () => new Promise(r => { post.port1.addEventListener('message', r, { once: true }); post.port1.start(); post.port2.postMessage(0); });
 async function surfaces(T) {
   const W = HALF * 2, H = DEEP + HEAD, n = noise(9), air = WEATHER[L.biome], pics = [0, 1, 2].map(() => { const c = canvas(W, H), g = c.getContext('2d'), I = g.createImageData(W, H); return { c, g, I, d: new Uint32Array(I.data.buffer), top: 0 }; }), out = new Uint32Array(3), { a: RA, b: RB } = L.roads;
-  let since = performance.now(); for (let X = 0; X < W; X++) { if (performance.now() - since > 24) { await new Promise(r => setTimeout(r)); since = performance.now(); }    // never hold the page up while the land is made
+  let since = performance.now(); for (let X = 0; X < W; X++) { if (performance.now() - since > 24) { await breath(); since = performance.now(); }    // never hold the page up while the land is made
     const d = (X + .5 - HALF) / 48, far = Math.abs(d); let low = H;    // the highest row filled so far in this column
     for (let s = 2 * N - far; s >= far; s -= 1 / 24) {
       const u = (s + d) / 2, v = (s - d) / 2, h = L.high(u, v), y = Math.round(HEAD + s * 24 - h * UP); if (y >= low) continue; if (low === H) low = y + 1;

@@ -45,9 +45,9 @@ async function send(id) {
 }
 
 function tick(ms) {
-  requestAnimationFrame(tick); const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
+  requestAnimationFrame(tick); const gap = (ms - last) / 1000 || 0, dt = Math.min(.1, gap); last = ms;
   if (!paused) { now += dt; acc += dt; while (acc >= STEP) { step(w); acc -= STEP; } dirty = true; }
-  if (speed.frame(dt, spent) || devicePixelRatio !== screen) size();    // before drawing, so the page never blinks
+  if (speed.frame(gap, spent) || devicePixelRatio !== screen) size();    // before drawing, so the page never blinks
   spent = 0; if (dirty || ghost) { dirty = false; const t = performance.now(); draw(ctx, w, cam, acc / STEP, now); fadeOut(); stats.push(spent = performance.now() - t); if (stats.length > 120) stats.shift(); }
 }
 /** The old picture melts away over the new one. */

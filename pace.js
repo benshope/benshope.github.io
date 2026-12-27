@@ -8,6 +8,7 @@ export function pace() {
   return { get step() { return step; },
     /** Takes the seconds since the last frame and the milliseconds spent drawing it. True when the step has changed. */
     frame(gap, drawing) {
+      if (gap > .2) return false;    // the browser is resting the page, not struggling with it
       if (gap > .045 || drawing > 14) { bad++; good = 0; } else { bad = Math.max(0, bad - .5); good += gap; }
       if (bad > 45 && step < STEPS.length - 1) { step++; bad = good = 0; wait = Math.min(240, wait * 2); return true; }
       if (step && good > wait) { step--; bad = good = 0; return true; }    // each failed try makes the next one wait longer
