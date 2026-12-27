@@ -1,4 +1,4 @@
-// Draws the stack: each world is a square of land in the town's own view (two across to one down), on a see-through block of ground, one above another on the bare page.
+// Draws the stack: each world is a square of land in the town's own view (two across to one down), on a solid block of ground, one above another on the bare page.
 import { ART, FINE } from './art/worlds.js';
 import { N, BANK, BUILD, STEP, DELAY, noise } from './world.js';
 export const HALF = N * 48, DEEP = N * 48, PITCH = DEEP + 6, UP = 58.8, CRUST = [70, 78, 86], HEAD = 190;
@@ -69,8 +69,8 @@ function crust(e, T) {
   for (const side of [0, 1]) {    // 0: the left face, along x at y = N. 1: the right face, along y at x = N
     g.save(); side ? g.transform(1, -.5, 0, 1, HALF, HEAD + HALF / 2) : g.transform(1, .5, 0, 1, 0, HEAD); const lit = side ? .80 : 1, rise = X => side ? L.high(N, N - X / 48) * UP : L.high(X / 48, N) * UP;
     const from = depth => { g.beginPath(); g.moveTo(0, h); for (let X = 0; X <= HALF; X += 4) g.lineTo(X, depth - rise(X) * clamp(1 - depth / h)); g.lineTo(HALF, h); g.closePath(); }, tone = C => C.map(v => v * lit);
-    const fade = C => { const B = g.createLinearGradient(0, -40, 0, h); B.addColorStop(0, css(tone(C), .96)); B.addColorStop(1, css(tone(C.map(v => v + 26)), .66)); return B; };
-    for (let k = e; k >= 0; k--) { const top = h * (e - k) / (e + 1) * .92; if (k < e) { g.globalCompositeOperation = 'destination-out'; from(top); g.fillStyle = '#000'; g.fill(); g.globalCompositeOperation = 'source-over'; } from(top); g.fillStyle = fade(LOOK[T[k].p].own); g.fill(); } g.globalCompositeOperation = 'source-atop';
+    const fade = C => { const B = g.createLinearGradient(0, -40, 0, h); B.addColorStop(0, css(tone(C))); B.addColorStop(1, css(tone(C.map(v => v + 26)))); return B; };
+    for (let k = e; k >= 0; k--) { const top = h * (e - k) / (e + 1) * .92; from(top); g.fillStyle = fade(LOOK[T[k].p].own); g.fill(); } g.globalCompositeOperation = 'source-atop';
     g.lineWidth = 9; g.strokeStyle = css(tone(LOOK[T[e].p].grass[2])); g.beginPath(); for (let X = 0; X <= HALF; X += 4) g.lineTo(X, -rise(X)); g.stroke(); g.globalCompositeOperation = 'source-over';
     if (side === (L.along === 'x' ? 1 : 0)) { const u = L.course(N) * 48, X = side ? HALF - u : u, F = g.createLinearGradient(0, 0, 0, h); F.addColorStop(0, css(LOOK[T[e].p].water[1], .97)); F.addColorStop(.7, css(LOOK[T[e].p].water[1].map(v => v + 22), .8)); F.addColorStop(1, 'rgba(228,238,232,.15)'); g.fillStyle = F; g.fillRect(X - BANK * 48, -1, BANK * 96, h + 1); }
     g.restore();
@@ -110,7 +110,7 @@ const sails = ([a, b], i) => b - a > (i ? 1.2 : 2);    // no rowing boats where 
 /** Everything in one world, back to front. `into` is how far we are into the next step. */
 function world(w, e, into, now) {
   const W = w.eras[e], P = T[e].p, K = LOOK[P], O = base(e), list = [], add = (y, fn, sh) => list.push([y, fn, sh]);
-  g.globalAlpha = .9; g.drawImage(land[e][1], -HALF, O + DEEP / 2 - HEAD); g.globalAlpha = 1; g.drawImage(land[e][0], -HALF, O - HEAD);
+  g.drawImage(land[e][1], -HALF, O + DEEP / 2 - HEAD); g.drawImage(land[e][0], -HALF, O - HEAD);
   // light on the river, and on the water falling off the edge
   g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.6; const mouth = L.along === 'x' ? L.roads.b : L.roads.a;
   for (let i = 0; i < 30; i++) { const t = ((i * 1.618 + now * (.35 + i % 3 * .07)) % 1 + i) % N, off = Math.sin(i * 7.3) * .5, a = Math.sin((t % 1) * Math.PI); if (Math.abs(t - mouth) < .85 || t > N - .4) continue; g.globalAlpha = a * .6; g.beginPath(); g.moveTo(...at(e, ...L.on(t, off))); g.lineTo(...at(e, ...L.on(t + .35, off))); g.stroke(); }
