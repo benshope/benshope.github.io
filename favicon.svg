@@ -1,10 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg width="99px" height="99px" viewBox="0 0 99 99" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1">
-<defs>
-<linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-  <stop offset="0%" style="stop-color:hsl(336.8,60%,50%);stop-opacity:1" />
-  <stop offset="100%" style="stop-color:hsl(195.8,60%,40%);stop-opacity:1" />
-</linearGradient>
-</defs>
- <path id="Ellipse" d="M94 49.5 C94 24.923 74.077 5 49.5 5 24.923 5 5 24.923 5 49.5 5 74.077 24.923 94 49.5 94 74.077 94 94 74.077 94 49.5 Z"  fill-opacity="1" stroke="none" fill="url(#grad1)" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0.40 9.02 31.20 31.20"><path fill="#8d5335" d="M1.00 28.75L16.00 36.25L16.00 30.55L1.00 23.05z"/><path fill="#683d27" d="M31.00 28.75L16.00 36.25L16.00 30.55L31.00 23.05z"/><path fill="#a8633f" d="M16.00 15.55L31.00 23.05L16.00 30.55L1.00 23.05z"/><path fill="#719648" d="M1.00 23.05L16.00 30.55L16.00 28.00L1.00 20.50z"/><path fill="#536f35" d="M31.00 23.05L16.00 30.55L16.00 28.00L31.00 20.50z"/><path fill="#86b356" d="M16.00 13.00L31.00 20.50L16.00 28.00L1.00 20.50z"/><path fill="#4fb0ab" d="M21.40 15.70L25.60 17.80L10.60 25.30L6.40 23.20z"/><path fill="#79cfc6" d="M6.40 23.20L10.60 25.30L10.60 33.55L6.40 31.45z"/></svg>
