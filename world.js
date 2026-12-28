@@ -5,6 +5,8 @@ export const WORLDS = [
   { p: 'x', id: 'dinosaurs', name: 'Dinosaurs', gather: 'tree', people: ['x_raptor', 'x_trike', 'x_stego', 'x_raptor', 'x_raptor', 'x_trike'], levels: 2, start: [1, 2, 1, 2, 1, 1], cars: ['x_long', 'x_rex', 'x_long'], grown: .9 },
   { p: 'd', id: 'medieval', name: 'Medieval', gather: 'tree', people: ['d_v1'], levels: 2, start: [1, 2, 1, 1, 2], cars: ['cart'], grown: .72 },
   { p: 'p', id: 'pirates', name: 'Pirate harbour', gather: 'field', people: ['p_p1', 'p_p2'], levels: 3, start: [1, 2, 1, 3, 1, 2, 1, 3, 1], cars: ['p_mule', 'p_mule'], grown: 1, ships: ['p_ship', 'p_sloop'] },
+  { p: 'h', id: 'graveyard', name: 'Haunted hollow', gather: 'field', people: ['h_ghost', 'h_keeper', 'h_ghost', 'h_cat', 'h_keeper'], levels: 3, start: [1, 2, 1, 3, 1, 2, 1, 3, 1], cars: ['h_hearse', 'h_hearse'], grown: 1 },
+  { p: 'w', id: 'winter', name: 'Snowy village', gather: 'field', people: ['w_m1', 'w_m2', 'w_deer', 'w_m2', 'w_m1'], levels: 3, start: [1, 2, 1, 1, 3, 2, 1, 2, 1], cars: ['w_train', 'w_sleigh'], grown: 1 },
   { p: 'm', id: 'modern', name: 'Modern', gather: 'field', people: ['m_m1', 'm_m2'], levels: 3, start: [1, 2, 1, 1, 3, 1, 2, 1, 1], cars: ['m_car', 'm_bus', 'm_car2', 'm_car3'], grown: .86 },
   { p: 'f', id: 'future', name: 'Future', gather: 'field', people: ['f_f1', 'f_f2'], levels: 3, start: [2, 1, 1, 2, 3, 1, 3, 1, 1], cars: ['f_pod', 'f_tram', 'f_pod'], grown: 1 },
   { p: 's', id: 'frontier', name: 'Far frontier', gather: 'field', people: ['s_settler', 's_miner', 's_grazer', 's_settler', 's_grazer'], levels: 3, start: [1, 2, 3, 1, 1, 2, 1, 3, 1], cars: ['s_rover', 's_rover', 's_rover'], grown: 1 },
@@ -13,7 +15,8 @@ export const WORLDS = [
 export function stackOf(seed) { const r = rng(seed * 7 + 5), left = WORLDS.map(W => W.id); while (left.length > 3) left.splice(Math.floor(r() * left.length), 1); return left; }
 export function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-export const BANK = .72;
+export const BANK = .72, TRAIN = ['w_loco', 'w_coal', 'w_coach', 'w_logs'], LINK = 1.12;    // a train is several pictures, each this far behind the one before
+const PACES = { cart: .7, w_train: 1.25, h_hearse: 1.1, w_sleigh: 1.5 };
 const M = N * 2, cell = (x, y) => Math.min(M - 1, Math.max(0, Math.floor(y * 2))) * M + Math.min(M - 1, Math.max(0, Math.floor(x * 2)));
 // Half the width of what stands there, and how far it must keep from the back, where the world above would hide it.
 const FOOT = { castle: [1.9, 10.4], church: [1.5, 8.2], home: [1.35, 6.5], market: [1.35, 6], store: [1, 4], field: [1.1, 0], source: [.9, 4.5] };
@@ -21,16 +24,18 @@ export const BIOMES = ['meadow', 'meadow', 'dry', 'autumn', 'moor'], PLOTS = [6,
 
 /** Smooth noise, nought to one. */
 export function noise(seed) { const r = rng(seed), G = new Float32Array(65536).map(r); return (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), a = (j & 255) << 8, b = (j + 1 & 255) << 8, c = i & 255, d = i + 1 & 255; return (G[a | c] * (1 - s) + G[a | d] * s) * (1 - t) + (G[b | c] * (1 - s) + G[b | d] * s) * t; }; }
-const ease = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, FINE = 8, G1 = N * FINE + 1;
+const ease = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }, FINE = 8, G1 = N * FINE + 1, STEEP = .36;    // no road climbs more than about 20 degrees
 /** The height of the land. Hills fall to the river, roads run level from side to side, and whatever is built or holds water stands on a flat piece. */
 function relief(seed, L) {
   const n = noise(seed), { castle, church } = L.places, hill = (x, y, [a, b], h, R) => h * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / (R * R));
   const raw = (x, y) => (Math.max(0, n(x * .2 + 9, y * .2 + 9) - .22) * 2 + n(x * .55, y * .55) * .35 + hill(x, y, castle, .9, 3) + hill(x, y, church, .6, 2.4)) * ease(BANK, BANK + 3, Math.abs(L.off(x, y)));
   const flat = [...Object.values(L.places), ...L.plots.map(p => [...p, .88]), ...L.ponds].map(([x, y, h]) => [x, y, h, raw(x, y)]), H = new Float32Array(G1 * G1);
+  // the roads are graded: cut into a hill rather than climb it too steeply, and level with each other where they meet
+  const grade = v => { for (let i = 1; i < G1; i++) v[i] = Math.min(v[i], v[i - 1] + STEEP / FINE); for (let i = G1 - 2; i >= 0; i--) v[i] = Math.min(v[i], v[i + 1] + STEEP / FINE); return v; }, dip = (x, y) => ease(BANK - .3, BANK + .5, Math.abs(L.off(x, y))), along = fn => grade(Float32Array.from({ length: G1 }, (_, i) => fn(i / FINE))), RA = along(x => raw(x, L.roads.a) * dip(x, L.roads.a)), RB = along(y => raw(L.roads.b, y) * dip(L.roads.b, y)), ia = Math.round(L.roads.b * FINE), ib = Math.round(L.roads.a * FINE); for (let k = 0; k < 6; k++) { const flat = Math.min(...RA.slice(ia - 6, ia + 7), ...RB.slice(ib - 6, ib + 7)); for (let i = -6; i <= 6; i++) RA[ia + i] = RB[ib + i] = flat; grade(RA); grade(RB); }
   for (let j = 0; j < G1; j++) for (let i = 0; i < G1; i++) {
-    const x = i / FINE, y = j / FINE, a = ease(1.5, .5, Math.abs(y - L.roads.a)), b = ease(1.5, .5, Math.abs(x - L.roads.b)); let z = raw(x, y); z += (raw(x, L.roads.a) - z) * a; z += (raw(L.roads.b, y) - z) * b;
+    const x = i / FINE, y = j / FINE, a = ease(1.5, .5, Math.abs(y - L.roads.a)), b = ease(1.5, .5, Math.abs(x - L.roads.b)); let z = raw(x, y); const ka = a / (1.0001 - a), kb = b / (1.0001 - b); if (ka + kb) z += ((RA[i] * ka + RB[j] * kb) / (ka + kb) - z) * Math.max(a, b);    // on a road its own height rules, however near the other is
     let sum = 0, all = 0, most = 0; for (const [p, q, h, t] of flat) { const d = Math.max(Math.abs(p - x), Math.abs(q - y)) - h; if (d > 1.1) continue; const v = ease(1.1, 0, d), k = v ** 3 * (d <= 0 ? 400 : 1); sum += k * t; all += k; most = Math.max(most, v); }
-    if (all) z += (sum / all - z) * most * (1 - Math.max(a, b) * (most < 1 ? 1 : 0)); H[j * G1 + i] = z * ease(BANK - .3, BANK + .5, Math.abs(L.off(x, y)));
+    if (all) z += (sum / all - z) * most * (1 - Math.max(a, b) * (most < 1 ? 1 : 0)); const wet = 1 - dip(x, y); H[j * G1 + i] = z * (1 - wet * (1 - Math.max(a, b)));
   }
   return (x, y) => { x = Math.min(N - .001, Math.max(0, x)) * FINE; y = Math.min(N - .001, Math.max(0, y)) * FINE; const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * G1 + i; return (H[k] * (1 - u) + H[k + 1] * u) * (1 - v) + (H[k + G1] * (1 - u) + H[k + G1 + 1] * u) * v; };
 }
@@ -73,7 +78,7 @@ export function create(seed = 1, ids = stackOf(seed)) {
   w.props = props(w); return w;
 }
 const era = (e, E, L, trees) => ({ e, trees, plots: L.plots.map((_, i) => ({ level: E.start[i] || 0, work: 0, kind: i })), stock: 0, people: [], cars: [], since: 0 });
-function settle(w, W) { const r = w.r; for (let i = 0; i < 8; i++) person(w, W); w.stack[W.e].cars.forEach((kind, i) => W.cars.push({ kind, road: i % 2 ? 'b' : 'a', way: i > 1 ? -1 : 1, at: r() * N, speed: kind === 'cart' ? .7 : kind[0] === 'x' ? .5 : 1.7 + .3 * r(), wait: 0 })); }
+function settle(w, W) { const r = w.r; for (let i = 0; i < 8; i++) person(w, W); w.stack[W.e].cars.forEach((kind, i) => W.cars.push({ kind, road: i % 2 ? 'b' : 'a', way: i > 1 ? -1 : 1, at: r() * N, speed: PACES[kind] || (kind[0] === 'x' ? .5 : 1.7 + .3 * r()), tail: kind === 'w_train' ? TRAIN.length * LINK : 0, wait: 0 })); }
 /** Which of the three gives way to a world not shown: the one whose turn it could take without the other two moving. Between two of them, the nearer in time, then the one shown longest. */
 export function slotFor(w, id) {
   const when = k => WORLDS.findIndex(W => W.id === k), n = when(id), c = w.stack.map(W => when(W.id)); if (n < 0 || c.includes(n)) return -1;
@@ -142,6 +147,6 @@ export function step(w) {
       else if (p.job === 'visit') { p.job = 'idle'; p.wait = 2 + w.r() * 5; }
       else think(w, W, p);
     }
-    for (const c of W.cars) { c.old = c.at; if (c.wait > 0) { c.wait -= STEP; continue; } const ahead = W.cars.some(o => o !== c && o.road !== c.road && !o.wait && c.road === 'b' && Math.abs(o.at - R.b) < 1.1 && (R.a - c.at) * c.way > .3 && (R.a - c.at) * c.way < 1.4); if (ahead) continue; c.at += c.way * c.speed * STEP; if (c.at < -.1 || c.at > N + .1) { c.way *= -1; c.at = c.old = c.way > 0 ? 0 : N; c.wait = 3 + w.r() * 6; } }
+    for (const c of W.cars) { c.old = c.at; if (c.wait > 0) { c.wait -= STEP; continue; } const ahead = W.cars.some(o => o !== c && o.road !== c.road && !(o.wait > 0) && c.road === 'b' && Math.max(R.b - Math.max(o.at, o.at - o.way * o.tail), Math.min(o.at, o.at - o.way * o.tail) - R.b) < 1.1 && (R.a - c.at) * c.way > .3 && (R.a - c.at) * c.way < 1.4); if (ahead) continue; c.at += c.way * c.speed * STEP; if (c.way < 0 ? c.at < -.1 - c.tail : c.at > N + .1 + c.tail) { c.way *= -1; c.at = c.old = c.way > 0 ? 0 : N; c.wait = 3 + w.r() * 6; } }
   }
 }

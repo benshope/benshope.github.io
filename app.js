@@ -16,6 +16,7 @@ function size() {
   screen = devicePixelRatio; dpr = density(W, H, screen, speed.step); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cam = { s: s * dpr, x: (mid - (FULL[0] + FULL[2] / 2) * s) * dpr, y: (t + (H - t - b - FULL[3] * s) / 2 - FULL[1] * s) * dpr, bg: getComputedStyle(document.body).backgroundColor, aim }; dirty = true;
   document.body.style.setProperty('--pick', Math.min(W - 64, mid + half + 16) + 'px');
 }
+for (const k of ['wheel', 'touchmove', 'gesturestart']) addEventListener(k, e => e.cancelable && e.preventDefault(), { passive: false });    // some browsers still drag or bounce a page that has nothing to scroll
 addEventListener('resize', size); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', size);
 
 // ---- Planting and felling
@@ -31,6 +32,8 @@ const CHIP = {    // top, side, and a little sign of what is there
   dinosaurs: ['#7d9148', '#a65f42', '<path fill="#54453c" d="M11 17l4.500-9h5l4.500 9q-7 4-14 0z"/><path fill="#e2703a" d="M15.500 8h5l-1 2.200-.8 3.300-1.200-3.300-1.200 1.400z"/>'],
   medieval: ['#c3a04e', '#86603d', '<path fill="#a39a88" d="M13 17.500V6h2v2h2V6h1v13q-3 0-5-1.500z"/><path fill="#6d6558" d="M18 19V6h1v2h2V6h2v11.500q-2 1.500-5 1.500z"/>'],
   pirates: ['#e0c284', '#b9773f', '<path fill="#5d3b22" d="M11 15.500h14l-2.500 4.500h-9z"/><path fill="#5d3b22" d="M17.500 3h1v13h-1z"/><path fill="#2f2a2c" d="M12.500 5h11q-1.500 4 0 8h-11q1.500-4 0-8z"/><circle fill="#efe6d2" cx="18" cy="8.700" r="1.800"/>'],
+  graveyard: ['#7c7f55', '#5c4b52', '<path fill="#8b8880" d="M13.500 18.500V9.500a4.500 4.500 0 0 1 9 0v9q-4.500 2.300-9 0z"/><path fill="#5a5752" d="M17.200 7.800h1.600v2h2v1.500h-2v5h-1.600v-5h-2V9.800h2z"/><circle fill="#e2761f" cx="25" cy="17.500" r="2.600"/>'],
+  winter: ['#edf1f5', '#93b0c6', '<path fill="#5a3b26" d="M17.200 16h1.600v3.500h-1.600z"/><path fill="#3f6b4a" d="M18 2.500l4 6h-2l3.500 5h-2L25 17.500H11l3.500-4h-2l3.500-5h-2z"/><path fill="#fff" d="M18 2.500l2.700 4-2.700 1-2.700-1zM14.500 11l3.500 1.300 3.500-1.300 1.300 1.800-4.800 1.700-4.800-1.700z"/>'],
   modern: ['#82ad58', '#9c9486', '<path fill="#8d9490" d="M13 16.500V4l5 2.200V19z"/><path fill="#515855" d="M18 19V6.200L23 4v12.500z"/><path fill="#f2cf83" d="M14.300 7l1.200.5v1.700l-1.200-.5zM15.900 11.200l1.200.5v1.700l-1.200-.5zM19.400 9l1.200-.5v1.700l-1.200.5z"/>'],
   future: ['#c2d3aa', '#d3bd92', '<path fill="#8a6547" d="M17.200 11h1.600v7h-1.600z"/><path fill="#dfa09f" d="M18 3.500a4 4 0 0 1 3.800 3 3.500 3.500 0 0 1-1.300 6.500h-5a3.500 3.500 0 0 1-1.300-6.500 4 4 0 0 1 3.800-3z"/>'],
   frontier: ['#a8748a', '#6f4a62', '<path fill="#d9cbb3" d="M11.500 17a6.500 8 0 0 1 13 0q-6.500 4-13 0z"/><path fill="#b9633a" d="M11.500 16.200q6.500 3.800 13 0v1.300q-6.500 3.800-13 0z"/><path fill="#6fdcae" d="M17.500 4.500h1V10h-1zM18 3a1.300 1.300 0 1 1 0 2.600A1.300 1.300 0 0 1 18 3z"/>'] };
