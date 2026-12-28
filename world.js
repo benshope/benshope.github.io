@@ -117,6 +117,8 @@ function carry(w, e, x, y, kind, act) { w.waves.push({ t: w.t, e, x, y, kind });
 export function fell(w, e, i) { const T = w.eras[e].trees[i]; if (!T || T.gone) return false; T.gone = w.t || .01; carry(w, e, w.sites[i].x, w.sites[i].y, 'fell', W => { if (!W.trees[i].gone) W.trees[i].gone = w.t; }); return true; }
 export function grow(w, e, i) { w.eras[e].trees[i] = { age: .12, gone: 0 }; carry(w, e, w.sites[i].x, w.sites[i].y, 'grow', W => { if (W.trees[i].gone) W.trees[i] = { age: .8, gone: 0 }; }); }
 export function plant(w, e, x, y) { if (!w.room(x, y, .45)) return false; w.sites.push({ x, y, kind: w.leaf[Math.floor(w.r() * 6)], wild: true }); w.eras.forEach(W => W.trees.push({ age: 0, gone: -1 })); grow(w, e, w.sites.length - 1); return true; }
+/** Do something while time stands still: it reaches the later worlds at once, already finished, and nothing else stirs. */
+export function atOnce(w, act) { const n = w.later.length, v = w.waves.length, done = act(); w.later.splice(n).forEach(l => l.act()); w.waves.length = v; for (const W of w.eras) for (const T of W.trees) if (T.gone === w.t) T.gone = w.t - 1; return done; }
 export function raise(w, e, i) { const P = w.eras[e].plots[i]; if (P.level >= w.stack[e].levels || P.work) return false; P.level++; P.work = BUILD; carry(w, e, ...w.plots[i], 'build', W => { const Q = W.plots[i]; if (!Q.level) { Q.level = 1; Q.work = BUILD; } }); return true; }
 export const standing = (w, e) => w.eras[e].trees.filter(T => !T.gone).length, homes = (w, e) => w.eras[e].plots.filter(P => P.level).length;
 

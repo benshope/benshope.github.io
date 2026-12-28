@@ -1,4 +1,4 @@
-import { create, step, fell, plant, stackOf, slotFor, swap, WORLDS, STEP } from './world.js';
+import { create, step, fell, plant, atOnce, stackOf, slotFor, swap, WORLDS, STEP } from './world.js';
 import { density, pace } from './pace.js';
 import { load, change, draw, pick, at, FULL, HALF } from './draw.js';
 const $ = s => document.querySelector(s), cv = $('#stack'), ctx = cv.getContext('2d', { alpha: false }), q = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +24,7 @@ const world = e => [(e.clientX * dpr - cam.x) / cam.s, (e.clientY * dpr - cam.y)
 /** What is under the pointer. A trunk can be a few dots wide, so just beside one is near enough, unless there is room to plant there. */
 function under(e) { const [X, Y] = world(e), h = pick(w, X, Y); if (!h || h.solid || h.tree != null || w.room(h.x, h.y, .45)) return h; const d = (e.pointerType === 'touch' ? 9 : 4) * dpr / cam.s; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const k = pick(w, X + i * d, Y + j * d); if (k && k.tree != null && k.e === h.e) return k; } return h; }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const h = under(e); cv.classList.toggle('on', !!h && !h.solid && (h.tree != null || w.room(h.x, h.y, .45))); });
-cv.addEventListener('click', e => { const h = under(e); if (!h || h.solid) return; const done = h.tree != null ? fell(w, h.e, h.tree) : plant(w, h.e, h.x, h.y); if (done) { const v = w.waves.at(-1); if (v) v.mine = true; } if (done && paused) { for (let i = 0; i < 25; i++) step(w); dirty = true; } });
+cv.addEventListener('click', e => { const h = under(e); if (!h || h.solid) return; const act = () => h.tree != null ? fell(w, h.e, h.tree) : plant(w, h.e, h.x, h.y); if (paused) { if (atOnce(w, act)) dirty = true; } else if (act()) { const v = w.waves.at(-1); if (v) v.mine = true; } });
 const play = $('#play'), playing = () => { play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.classList.toggle('paused', paused); }; play.onclick = () => { paused = !paused; playing(); }; playing(); calm.addEventListener('change', () => { paused = calm.matches; playing(); });
 
 // ---- The picker: a small square for every world, the latest on top. Only worlds that are not on show are offered, so every square can be pressed.
